@@ -209,9 +209,21 @@ function open(html){$("#sheet").innerHTML=html;if(!$("#scrim").classList.contain
 function close(){$("#scrim").classList.remove("on");$("#sheet").innerHTML="";if(document.body.style.position==="fixed"){document.body.style.position="";document.body.style.top="";document.body.style.left="";document.body.style.right="";window.scrollTo(0,lockY)}}
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)}
 const opt=(arr,sel,lab)=>arr.map(x=>`<option value="${esc(x)}"${x===sel?" selected":""}>${esc(lab?lab(x):x)}</option>`).join("");
+
+async function reduz(file){const url=URL.createObjectURL(file);const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL("image/jpeg",.85).split(",")[1]}
+async function lerFoto(file){
+  toast("A ler o talão…");
+  try{const image=await reduz(file);const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg"}});if(error)throw error;if(!r||r.error)throw new Error(r&&r.error||"vazio");
+    if(r.casa&&CASAS.includes(r.casa))$("#b-casa").value=r.casa;if(r.nome)$("#b-nome").value=r.nome;if(r.odd)$("#b-odd").value=String(r.odd);if(r.stake)$("#b-stake").value=String(r.stake);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(r.date||""))$("#b-date").value=r.date;
+    if(r.bonus)$("#b-bonus").value="1";
+    if(["GR","RD","RE","Anulada","PD"].includes(r.res)){document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===r.res));$("#cash").style.display="none"}
+    if(r.live&&$("#b-live")){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=r.live}
+    toast("Confirma os campos e guarda")}catch(e){console.error(e);toast("Não consegui ler a foto")}}
 function betSheet(b){
   const novo=!b.id;b={tipo:filtro!=="TODAS"?filtro:"MIN",casa:"Betclic",res:"PD",bonus:false,date:today(),live:"Live",grupo:"VIP",...b};
   open(`<h3>${novo?"Nova aposta":"Editar aposta"}</h3>
+  ${novo?`<div class="f"><label for="foto">Ler talão por foto</label><input id="foto" type="file" accept="image/*"></div>`:""}
   <div class="two"><div class="f"><label for="b-tipo">Secção</label><select id="b-tipo">${opt(Object.keys(SEC),b.tipo,k=>SEC[k])}</select></div><div class="f"><label for="b-casa">Casa</label><select id="b-casa">${opt(CASAS,b.casa)}</select></div></div>
   <div class="f"><label for="b-nome">Jogo / aposta</label><input id="b-nome" value="${esc(b.nome)}" autocomplete="off"></div>
   <div class="two"><div class="f"><label for="b-odd">Odd</label><input id="b-odd" inputmode="decimal" value="${esc(b.odd??"")}"></div><div class="f"><label for="b-stake">Valor apostado (€)</label><input id="b-stake" inputmode="decimal" value="${esc(b.stake??"")}"></div></div>
@@ -259,7 +271,7 @@ document.addEventListener("click",async e=>{
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";});
+document.addEventListener("change",e=>{if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files[0])lerFoto(e.target.files[0])});
 $("#fab").addEventListener("click",()=>betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
