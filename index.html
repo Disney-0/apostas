@@ -103,7 +103,7 @@ tfoot td{font-weight:800;background:var(--well)}
 .btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.del{color:var(--r);border-color:var(--r)}
 .empty{padding:28px 16px;text-align:center;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;z-index:9;display:none;max-width:90%}
+.toast{white-space:normal;text-align:center;position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;z-index:9;display:none;max-width:90%}
 .vip{display:flex;flex-direction:column;gap:8px}
 .verdict{font-weight:800;font-size:18px}
 .tog{padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer}
@@ -219,7 +219,7 @@ async function lerFoto(file){
     if(r.bonus)$("#b-bonus").value="1";
     if(["GR","RD","RE","Anulada","PD"].includes(r.res)){document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===r.res));$("#cash").style.display="none"}
     if(r.live&&$("#b-live")){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=r.live}
-    toast("Confirma os campos e guarda")}catch(e){console.error(e);toast("Não consegui ler a foto")}}
+    toast("Confirma os campos e guarda")}catch(e){console.error(e);toast("Erro: "+String((e&&e.message)||e).slice(0,140))}}
 function betSheet(b){
   const novo=!b.id;b={tipo:filtro!=="TODAS"?filtro:"MIN",casa:"Betclic",res:"PD",bonus:false,date:today(),live:"Live",grupo:"VIP",...b};
   open(`<h3>${novo?"Nova aposta":"Editar aposta"}</h3>
