@@ -26,6 +26,12 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + 84px);overscroll-behavior-y:none}
 button,.chip,.btn{touch-action:manipulation;min-height:44px}
 .sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.two>*{min-width:0}
+.f input,.f select{min-width:0;max-width:100%;box-sizing:border-box;min-height:46px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left;background:var(--bg)}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.seg button{min-width:0!important;padding:10px 4px!important}
+@media (max-width:480px){table{font-size:13px}th,td{padding-left:6px!important;padding-right:6px!important}.scroll{-webkit-overflow-scrolling:touch}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap">
 </head>
