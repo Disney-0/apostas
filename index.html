@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Apostas</title>
 <meta name="theme-color" content="#1E7B34">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,6 +20,12 @@
 :root[data-theme="dark"]{--bg:#14171A;--surface:#1D2226;--well:#2A3035;--ink:#F2F4F1;--mute:#A4ADA1;--line:#333B40;--g:#34C759;--r:#FF6B61;--gfill:#34C759;--rfill:#FF6B61;--onfill:#0B1A10;--amber:#E7B04A;color-scheme:dark}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* iPhone */
+input,select,textarea{font-size:16px!important}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + 84px);overscroll-behavior-y:none}
+button,.chip,.btn{touch-action:manipulation;min-height:44px}
+.sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap">
 </head>
@@ -73,7 +79,7 @@ tfoot td{font-weight:800;background:var(--well)}
 .p-RE,.p-Anulada,.p-Cashout{background:var(--well);color:var(--amber);border:1px solid var(--amber)}
 .quick{display:flex;gap:6px;margin-top:6px;grid-column:1/3}
 .quick button{flex:1;padding:8px;border-radius:10px;border:0;font-weight:800;cursor:pointer}
-.fab{position:fixed;right:16px;bottom:16px;z-index:6;padding:14px 20px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;padding:14px 20px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8;display:none;align-items:flex-end;justify-content:center}
 .scrim.on{display:flex}
 .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 24px}
@@ -261,7 +267,7 @@ function mkDb(){
       delete:async()=>{const {error}=await sb.from(T).delete().eq("path",p);if(error)throw error},
       onSnapshot:cb=>{const go=async()=>{const {data}=await sb.from(T).select("data").eq("path",p).maybeSingle();cb({exists:!!data,data:()=>data?data.data:{}})};go();sub(go)}
     }),
-    collection:c=>({onSnapshot:cb=>{const go=async()=>{try{const r=await rows(c+"/");cb({docs:r.map(x=>({id:x.path.slice(c.length+1),data:()=>x.data}))})}catch(e){}};go();sub(go)}})
+    collection:c=>({onSnapshot:cb=>{const go=async()=>{try{const r=await rows(c+"/");cb({docs:r.map(x=>({id:x.path.slice(c.length+1),data:()=>x.data}))})}catch(e){window.dbErr=(e&&(e.message||e.code))||String(e);const v=document.querySelector('#view');if(v&&!ready.b)v.innerHTML=`<div class="empty card">Erro da base de dados: ${window.dbErr}</div>`}};go();sub(go)}})
   };
 }
 const listeners=[];let ch=null;
