@@ -109,6 +109,7 @@ tfoot td{font-weight:800;background:var(--well)}
 .tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
 /* ---- visual C ---- */
+.phead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.phead h2{margin:0}
 .lnk{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px}.lnk:hover{color:#7DE3F4}
 .lnkt{cursor:pointer;transition:transform .15s,border-color .15s}.lnkt:hover{transform:translateY(-2px);border-color:rgba(125,227,244,.6)}
 tbody tr[data-act]{cursor:pointer}tbody tr[data-act]:hover td{background:rgba(125,227,244,.10)}
@@ -158,9 +159,7 @@ body[data-tab="dinheiro"] #fab::after{content:"+ Movimento"}
 .rgrid>section:nth-child(1){grid-column:span 8}
 .rgrid>section:nth-child(2){grid-column:span 4}
 .rgrid>section:nth-child(2).tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.rgrid>section:nth-child(3){grid-column:span 5}
-.rgrid>section:nth-child(4){grid-column:span 7}
-.rgrid>section:nth-child(6),.rgrid>section:nth-child(7){grid-column:span 6}
+.rgrid>section:nth-child(n+3){grid-column:span 6}
 .big{font-size:72px}
 .hero{min-height:200px}
 .mgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
@@ -196,7 +195,7 @@ function agg(bs,ms){const a={dep:0,lev:0,apo:0,rec:0,luc:0,gr:0,rd:0,pd:0,emjogo
   a.saldo=a.dep-a.lev-a.apo+a.rec;a.tenho=a.saldo+a.emjogo;a.lpct=a.dep?a.luc/a.dep:0;a.alav=a.dep?(a.tenho+a.lev)/a.dep:0;a.taxa=a.gr+a.rd?a.gr/(a.gr+a.rd):0;return a}
 const MODAL=["Futebol","Basquetebol","Ténis","Esports","Outro"];
 function modOf(b){if(b.mod)return b.mod;const n=b.nome||"";if(/Ajuste de saldo/.test(n))return"Ajustes";if(b.tipo==="TEN")return"Ténis";if(b.tipo==="BAS"||/Atlanta Hawks|\bNBA\b/.test(n))return"Basquetebol";if(/\bCS2\b|Dota|League of Legends|Valorant/i.test(n))return"Esports";return"Futebol"}
-let fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fsort="data",fmov="TODAS";
+let lper="",fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fsort="data",fmov="TODAS";
 function vMods(){
   const ks=[...MODAL,"Ajustes"].filter(k=>bets.some(b=>modOf(b)===k));
   let h=`<h2 style="font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)">Por modalidade</h2><div class="mgrid">`;
@@ -209,15 +208,19 @@ const sortD=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.id.localeCompare(a.
 
 /* ---------- vistas ---------- */
 function vResumo(){
-  const A=agg(bets,movs),mk=ym(today()),M=agg(bets.filter(b=>ym(b.date)===mk),movs.filter(m=>ym(m.date)===mk));
-  const tot=A.gr+A.rd,gw=tot?A.gr/tot*100:0;
-  let h=`<div class="rgrid"><section class="card hero"><div><h2>Lucro total</h2><div class="big ${cls(A.luc)}">${eurS(A.luc)}</div><div class="mut">${pct(A.lpct)} do depositado · <span class="lnk" data-act="go" data-res="PD" role="button" tabindex="0">${A.pd} por decidir</span></div></div>
+  const mk=ym(today()),per=lper||mk,isT=per==="total";
+  const pb=isT?bets:bets.filter(b=>ym(b.date)===per),pm=isT?movs:movs.filter(m=>ym(m.date)===per);
+  const A=agg(bets,movs),P=agg(pb,pm);
+  const tot=P.gr+P.rd,gw=tot?P.gr/tot*100:0;
+  const ms=months();if(!ms.includes(mk))ms.unshift(mk);
+  let h=`<div class="rgrid"><section class="card hero"><div class="phead"><h2>Lucro ${isT?"total":esc(mname(per))}</h2><div class="chips" style="margin:0"><button class="chip" data-act="lper" data-k="${mk}" aria-pressed="${per===mk}">Este mês</button><button class="chip" data-act="lper" data-k="total" aria-pressed="${isT}">Total</button><select id="lper" class="chip" aria-label="Outro mês"><option value="">Outro mês…</option>${ms.filter(k=>k!==mk).map(k=>`<option value="${k}"${per===k?" selected":""}>${mname(k)}</option>`).join("")}</select></div></div>
+  <div><div class="big ${cls(P.luc)}">${eurS(P.luc)}</div><div class="mut">${isT?pct(A.lpct)+" do depositado · ":""}<span class="lnk" data-act="go" data-res="PD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0">${P.pd} por decidir</span></div></div>
   <div class="share" aria-label="Ganhas e perdidas">${tot?`<i style="width:${gw}%;background:var(--gfill)"></i><i style="width:${100-gw}%;background:var(--rfill)"></i>`:""}</div>
-  <div class="mut"><span class="lnk" data-act="go" data-res="GR" role="button" tabindex="0">${A.gr} ganhas</span> · <span class="lnk" data-act="go" data-res="RD" role="button" tabindex="0">${A.rd} perdidas</span> · taxa de acerto ${pct(A.taxa)}</div></section>
-  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>
-  <section><h2>${mname(mk)}</h2><div class="card hero"><div class="big ${cls(M.luc)}">${eurS(M.luc)}</div><div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR" data-mes="${mk}" role="button" tabindex="0"><b>${M.gr}</b>Ganhas (GR)</div><div class="rd lnkt" data-act="go" data-res="RD" data-mes="${mk}" role="button" tabindex="0"><b>${M.rd}</b>Perdidas (RD)</div></div></div></section>`;
-  h+=`<section><h2>Por modalidade</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>GR</th><th>RD</th></tr></thead><tbody>`;
-  for(const k of [...MODAL,"Ajustes"]){const bs=bets.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
+  <div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.gr}</b>Ganhas (GR)</div><div class="rd lnkt" data-act="go" data-res="RD"${isT?"":` data-mes="${per}"`} role="button" tabindex="0"><b>${P.rd}</b>Perdidas (RD)</div></div>
+  <div class="mut">Taxa de acerto ${pct(P.taxa)}</div></section>
+  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>`;
+  h+=`<section><h2>Por modalidade · ${isT?"total":esc(mname(per))}</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>GR</th><th>RD</th></tr></thead><tbody>`;
+  for(const k of [...MODAL,"Ajustes"]){const bs=pb.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"${isT?"":` data-mes="${per}"`}><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
   h+=`</tbody></table></div></section>`;
   h+=`<section><h2>Por secção</h2><div class="scroll"><table><thead><tr><th>Secção</th><th>Lucro</th><th>Depositado</th><th>Tenho</th><th>GR</th><th>RD</th></tr></thead><tbody>`;
   for(const k in SEC){const a=agg(bets.filter(b=>b.tipo===k),movs.filter(m=>m.tipo===k));h+=`<tr data-act="go" data-tipo="${k}"><td>${SEC[k]}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${eur(a.dep)}</td><td>${eur(a.tenho)}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
@@ -403,6 +406,7 @@ document.addEventListener("click",async e=>{
   else if(a==="savebet")saveBet(id);
   else if(a==="fmod"){fmod=t.dataset.k;render()}
   else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
+  else if(a==="lper"){lper=t.dataset.k;render()}
   else if(a==="fres"){fres=t.dataset.k;render()}
   else if(a==="fcasa"||a==="fcasa2"){fcasa=t.dataset.k;render()}
   else if(a==="fsort"){fsort=t.dataset.k;render()}
@@ -420,7 +424,7 @@ document.addEventListener("click",async e=>{
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="fmes"){fmes=e.target.value;render();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
+document.addEventListener("change",e=>{if(e.target.id==="lper"){if(e.target.value){lper=e.target.value;render()}return}if(e.target.id==="fmes"){fmes=e.target.value;render();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>tab==="dinheiro"?movSheet({}):betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
