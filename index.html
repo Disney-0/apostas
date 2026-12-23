@@ -127,7 +127,7 @@ tfoot td{font-weight:800;background:var(--well)}
 const SEC={EPC:"Alavancagem EPC",PED:"Alavancagem El Pedrito",MUL:"Múltiplas",LIV:"Live / Pré",MIN:"Minhas",BAS:"Basquete",TEN:"Ténis"};
 const CASAS=["Betclic","Coldbet","Cap"], RES=["PD","GR","RD","RE","Anulada","Cashout"];
 const RESN={PD:"Por decidir",GR:"Green",RD:"Red",RE:"Reembolso",Anulada:"Anulada",Cashout:"Cashout"};
-let bets=[],movs=[],settings={vipPreco:20,vipMeses:{}},tab="resumo",filtro="TODAS",busca="",ready={b:false,m:false},db=null;
+let bets=[],movs=[],settings={vipPreco:20,vipMeses:{},vipPeriodos:[{inicio:"2026-11-13",fim:"2026-12-13",preco:20}]},tab="resumo",filtro="TODAS",busca="",ready={b:false,m:false},db=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const F=new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}),FS=new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",signDisplay:"exceptZero"});
@@ -165,15 +165,23 @@ function vResumo(){
   for(const k of months()){const a=agg(bets.filter(b=>ym(b.date)===k),movs.filter(m=>ym(m.date)===k));h+=`<tr><td>${mname(k)}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${a.gr}</td><td>${a.rd}</td><td>${eur(a.dep)}</td><td>${eur(a.lev)}</td></tr>`}
   h+=`</tbody></table></div></section>`;
   h+=vVip();return h}
+const VD=d=>Date.parse(d+"T00:00:00Z")/864e5;
+function vipPer(){return(settings.vipPeriodos||[]).filter(p=>p.inicio&&p.fim)}
+function vipAtivo(d){return vipPer().some(p=>d>=p.inicio&&d<=p.fim)}
+function vipCusto(k){let t=0;const [y,m]=k.split("-").map(Number),ms=Date.UTC(y,m-1,1)/864e5,me=Date.UTC(y,m,1)/864e5;for(const p of vipPer()){const tot=VD(p.fim)-VD(p.inicio),a=Math.max(VD(p.inicio),ms),b=Math.min(VD(p.fim),me);if(tot>0&&b>a)t+=(+p.preco||0)*(b-a)/tot}return t}
 function vVip(){
-  const vb=bets.filter(b=>b.tipo==="LIV"&&b.grupo==="VIP"),gb=bets.filter(b=>b.tipo==="LIV"&&b.grupo==="Grátis"),pr=+settings.vipPreco||20;
-  const ks=months().filter(k=>vb.some(b=>ym(b.date)===k)||settings.vipMeses[k]);let net=0;
-  let rows="";for(const k of ks){const a=agg(vb.filter(b=>ym(b.date)===k),[]),paid=!!settings.vipMeses[k],liq=a.luc-(paid?pr:0);net+=liq;
-    rows+=`<tr><td>${mname(k)}</td><td>${a.gr}/${a.rd}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td><button class="tog" data-act="vip" data-k="${k}" aria-pressed="${paid}">${paid?"Pago "+eur(pr):"Não pago"}</button></td><td class="${cls(liq)}">${eurS(liq)}</td></tr>`}
+  const vb=bets.filter(b=>b.tipo==="LIV"&&b.grupo==="VIP"),gb=bets.filter(b=>b.tipo==="LIV"&&b.grupo==="Grátis");
+  const ks=months().filter(k=>vb.some(b=>ym(b.date)===k)||vipCusto(k)>0);let net=0;
+  let rows="";for(const k of ks){const a=agg(vb.filter(b=>ym(b.date)===k),[]),c=vipCusto(k),liq=a.luc-c;net+=liq;
+    rows+=`<tr><td>${mname(k)}</td><td>${a.gr}/${a.rd}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${c?"−"+eur(c):"—"}</td><td class="${cls(liq)}">${eurS(liq)}</td></tr>`}
   const V=agg(vb,[]),G=agg(gb,[]);
+  const ps=vipPer().map(p=>p.inicio.split("-").reverse().join(".")+" a "+p.fim.split("-").reverse().join(".")+" · "+eur(+p.preco||0)).join(" | ");
   return`<section><h2>O VIP compensa?</h2><div class="card vip"><div class="verdict ${cls(net)}">${!ks.length?"Ainda sem apostas VIP":net>0?"Compensa: "+eurS(net)+" depois do preço":"Não compensa: "+eurS(net)+" depois do preço"}</div>
   <div class="mut">VIP: ${V.gr} ganhas, ${V.rd} perdidas, ${eurS(V.luc)} · Grátis: ${G.gr} ganhas, ${G.rd} perdidas, ${eurS(G.luc)}</div>
-  <div class="scroll"><table><thead><tr><th>Mês</th><th>GR/RD</th><th>Lucro VIP</th><th>Pagaste?</th><th>Líquido</th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="mut">Sem meses com apostas VIP</td></tr>`}</tbody></table></div></div></section>`}
+  <div class="scroll"><table><thead><tr><th>Mês</th><th>GR/RD</th><th>Lucro VIP</th><th>Custo (por dias)</th><th>Líquido</th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="mut">Sem meses com apostas VIP</td></tr>`}</tbody></table></div>
+  <div class="mut">Períodos pagos: ${ps||"nenhum"}</div><button class="btn" data-act="newvip">Registar compra do VIP</button></div></section>`}
+function vipSheet(){open(`<h3>Compra do VIP</h3><div class="two"><div class="f"><label for="v-ini">Data da compra</label><input id="v-ini" type="date" value="${today()}"></div><div class="f"><label for="v-pr">Preço (€)</label><input id="v-pr" inputmode="decimal" value="20"></div></div><div class="mut">Dura 30 dias a partir dessa data.</div><div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn main" data-act="savevip">Guardar</button></div>`)}
+async function saveVip(){const ini=$("#v-ini").value,pr=num($("#v-pr").value);if(!ini||pr==null){toast("Mete a data e o preço");return}const d=new Date(ini+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+30);const fim=d.toISOString().slice(0,10);const ps=[...(settings.vipPeriodos||[]),{inicio:ini,fim,preco:pr}];try{await db.doc("settings/main").set({...settings,vipPeriodos:ps});close();toast("Guardado")}catch(e){toast("Não guardou")}}
 function vApostas(){
   const q=busca.trim().toLowerCase();
   const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(sortD);
@@ -221,7 +229,7 @@ async function lerFoto(file){
     if((r.live||r.casa==="Cap")&&$("#b-live")){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=r.live==="Pré"?"Pré":"Live";if(r.casa==="Cap"&&$("#b-grupo"))$("#b-grupo").value="Grátis"}
     toast("Confirma os campos e guarda")}catch(e){console.error(e);toast("Erro: "+String((e&&e.message)||e).slice(0,140))}}
 function betSheet(b){
-  const novo=!b.id;b={tipo:filtro!=="TODAS"?filtro:"MIN",casa:"Betclic",res:"PD",bonus:false,date:today(),live:"Live",grupo:"VIP",...b};
+  const novo=!b.id;b={tipo:filtro!=="TODAS"?filtro:"MIN",casa:"Betclic",res:"PD",bonus:false,date:today(),live:"Live",grupo:vipAtivo(today())?"VIP":"Grátis",...b};
   open(`<h3>${novo?"Nova aposta":"Editar aposta"}</h3>
   ${novo?`<div class="f"><label for="foto">Ler talão por foto</label><input id="foto" type="file" accept="image/*"></div>`:""}
   <div class="two"><div class="f"><label for="b-tipo">Secção</label><select id="b-tipo">${opt(Object.keys(SEC),b.tipo,k=>SEC[k])}</select></div><div class="f"><label for="b-casa">Casa</label><select id="b-casa">${opt(CASAS,b.casa)}</select></div></div>
@@ -236,7 +244,7 @@ const num=s=>{const n=parseFloat(String(s).replace(",","."));return isNaN(n)?nul
 async function saveBet(id){
   const o={tipo:$("#b-tipo").value,casa:$("#b-casa").value,nome:$("#b-nome").value.trim(),odd:num($("#b-odd").value),stake:num($("#b-stake").value),date:$("#b-date").value||today(),bonus:$("#b-bonus").value==="1",res:document.querySelector("#b-res [aria-pressed=true]")?.dataset.r||"PD"};
   if(o.res==="Cashout")o.cashout=num($("#b-cash").value)||0;
-  if(o.tipo==="LIV"){o.live=$("#b-live").value;o.grupo=$("#b-grupo").value}
+  if(o.tipo==="LIV"){o.live=$("#b-live").value;o.grupo=$("#b-grupo").value;if(o.grupo==="VIP"&&!vipAtivo(o.date)){o.grupo="Grátis";toast("VIP não estava ativo nessa data: ficou Grátis")}}
   if(!o.nome||o.odd==null||o.stake==null){toast("Falta o nome, a odd ou o valor");return}
   try{await db.doc("bets/"+(id||"b"+Date.now().toString(36))).set(o);close();toast("Guardado")}catch(e){toast("Não guardou: tenta outra vez")}}
 function movSheet(m){
@@ -268,10 +276,12 @@ document.addEventListener("click",async e=>{
   else if(a==="savemov")saveMov(id);
   else if(a==="delbet"||a==="delmov"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar apagar";return}try{await db.doc((a==="delbet"?"bets/":"movs/")+id).delete();close();toast("Apagado")}catch(x){toast("Não apagou")}}
   else if(a==="filtro"){filtro=t.dataset.k;render()}
+  else if(a==="newvip")vipSheet();
+  else if(a==="savevip")saveVip();
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files[0])lerFoto(e.target.files[0])});
+document.addEventListener("change",e=>{if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files[0])lerFoto(e.target.files[0])});
 $("#fab").addEventListener("click",()=>betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
@@ -301,7 +311,7 @@ async function start(){
   const timer=setTimeout(()=>{if(!ready.b||!ready.m)$("#view").innerHTML=`<div class="empty card">Não consegui ligar à base de dados. Recarrega a página.</div>`},10000);
   db.collection("bets").onSnapshot(s=>{bets=s.docs.map(d=>({id:d.id,...d.data()}));ready.b=true;clearTimeout(timer);render()});
   db.collection("movs").onSnapshot(s=>{movs=s.docs.map(d=>({id:d.id,...d.data()}));ready.m=true;render()});
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists)settings={vipPreco:20,vipMeses:{},...s.data()};render()});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists)settings={vipPreco:20,vipMeses:{},vipPeriodos:[{inicio:"2026-11-13",fim:"2026-12-13",preco:20}],...s.data()};render()});
 }
 (async()=>{
   render();
