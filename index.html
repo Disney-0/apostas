@@ -214,7 +214,7 @@ function vResumo(){
   let h=`<div class="rgrid"><section class="card hero"><div><h2>Lucro total</h2><div class="big ${cls(A.luc)}">${eurS(A.luc)}</div><div class="mut">${pct(A.lpct)} do depositado · <span class="lnk" data-act="go" data-res="PD" role="button" tabindex="0">${A.pd} por decidir</span></div></div>
   <div class="share" aria-label="Ganhas e perdidas">${tot?`<i style="width:${gw}%;background:var(--gfill)"></i><i style="width:${100-gw}%;background:var(--rfill)"></i>`:""}</div>
   <div class="mut"><span class="lnk" data-act="go" data-res="GR" role="button" tabindex="0">${A.gr} ganhas</span> · <span class="lnk" data-act="go" data-res="RD" role="button" tabindex="0">${A.rd} perdidas</span> · taxa de acerto ${pct(A.taxa)}</div></section>
-  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>
+  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile lnkt" data-act="casas" role="button" tabindex="0"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>
   <section><h2>${mname(mk)}</h2><div class="card hero"><div class="big ${cls(M.luc)}">${eurS(M.luc)}</div><div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR" data-mes="${mk}" role="button" tabindex="0"><b>${M.gr}</b>Ganhas (GR)</div><div class="rd lnkt" data-act="go" data-res="RD" data-mes="${mk}" role="button" tabindex="0"><b>${M.rd}</b>Perdidas (RD)</div></div></div></section>`;
   h+=`<section><h2>Por modalidade</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>GR</th><th>RD</th></tr></thead><tbody>`;
   for(const k of [...MODAL,"Ajustes"]){const bs=bets.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
@@ -402,12 +402,13 @@ document.addEventListener("click",async e=>{
   else if(a==="close")close();
   else if(a==="savebet")saveBet(id);
   else if(a==="fmod"){fmod=t.dataset.k;render()}
+  else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
   else if(a==="fres"){fres=t.dataset.k;render()}
   else if(a==="fcasa"||a==="fcasa2"){fcasa=t.dataset.k;render()}
   else if(a==="fsort"){fsort=t.dataset.k;render()}
   else if(a==="fmov"){fmov=t.dataset.k;render()}
   else if(a==="clear"){filtro="TODAS";fmod="TODAS";fres="TODAS";fcasa="TODAS";fmes="";busca="";render()}
-  else if(a==="go"){const d=t.dataset;filtro=d.tipo||"TODAS";fmod=d.mod||"TODAS";fcasa=d.casa||"TODAS";fres=d.res||"TODAS";fmes=d.mes||"";busca="";tab="apostas";render();window.scrollTo(0,0)}
+  else if(a==="go"){close();const d=t.dataset;filtro=d.tipo||"TODAS";fmod=d.mod||"TODAS";fcasa=d.casa||"TODAS";fres=d.res||"TODAS";fmes=d.mes||"";busca="";tab="apostas";render();window.scrollTo(0,0)}
   else if(a==="gomov"){fmov=t.dataset.mov;fcasa="TODAS";tab="dinheiro";render();window.scrollTo(0,0)}
   else if(a==="gomod"){fmod=t.dataset.k;filtro="TODAS";fres="TODAS";fcasa="TODAS";fmes="";busca="";tab="apostas";render();window.scrollTo(0,0)}
   else if(a==="saveall")saveAll();
