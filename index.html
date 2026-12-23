@@ -94,6 +94,7 @@ tfoot td{font-weight:800;background:var(--well)}
 .f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
 .f label{font-size:12px;font-weight:600;color:var(--mute)}
 .f input,.f select{padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+.st{font-size:13px;line-height:1.35;color:var(--mute);min-height:0}.st:empty{display:none}.st.ok{color:#1E7B34}.st.warn{color:#B45309}.st.err{color:#C0262D}.rv{border:1px solid var(--line,#ccc);border-radius:12px;padding:10px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.rv.bad{border-color:#C0262D}.rvh{display:flex;gap:8px;align-items:center;font-size:14px}.miss{color:#C0262D;font-size:12px;font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1;min-width:64px;padding:10px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer}
@@ -219,19 +220,75 @@ function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";cl
 const opt=(arr,sel,lab)=>arr.map(x=>`<option value="${esc(x)}"${x===sel?" selected":""}>${esc(lab?lab(x):x)}</option>`).join("");
 
 async function reduz(file){const url=URL.createObjectURL(file);const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});const k=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL("image/jpeg",.85).split(",")[1]}
-async function lerFoto(file){
-  toast("A ler o talão…");
-  try{const image=await reduz(file);const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg"}});if(error)throw error;if(!r||r.error)throw new Error(r&&r.error||"vazio");
-    if(r.casa&&CASAS.includes(r.casa))$("#b-casa").value=r.casa;if(r.nome)$("#b-nome").value=r.nome;if(r.odd)$("#b-odd").value=String(r.odd);if(r.stake)$("#b-stake").value=String(r.stake);
-    {const dt=String(r.data||r.date||"");let iso=/^\d{4}-\d{2}-\d{2}$/.test(dt)?dt:"";const m=dt.match(/(\d{2})[.\/](\d{2})[.\/](\d{4})/);if(!iso&&m)iso=m[3]+"-"+m[2]+"-"+m[1];if(iso)$("#b-date").value=iso}
-    if(r.bonus)$("#b-bonus").value="1";
-    if(["GR","RD","RE","Anulada","PD"].includes(r.res)){document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===r.res));$("#cash").style.display="none"}
-    if((r.live||r.casa==="Cap")&&$("#b-live")){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=r.live==="Pré"?"Pré":"Live";if(r.casa==="Cap"&&$("#b-grupo"))$("#b-grupo").value="Grátis"}
-    toast("Confirma os campos e guarda")}catch(e){console.error(e);toast("Erro: "+String((e&&e.message)||e).slice(0,140))}}
+const MODS=["gemini","gemini2","groq","groq2","or","gemini3"];
+const MODN={gemini:"Gemini",gemini2:"Gemini 2.5",groq:"Groq Qwen",groq2:"Groq Llama",or:"OpenRouter",gemini3:"Gemini Lite"};
+let lidas=[];
+function stat(t,cls){const e=$("#foto-st");if(e){e.textContent=t;e.className="st "+(cls||"")}}
+function isoData(v){const dt=String(v||"");if(/^\d{4}-\d{2}-\d{2}$/.test(dt))return dt;const m=dt.match(/(\d{2})[.\/](\d{2})[.\/](\d{4})/);return m?m[3]+"-"+m[2]+"-"+m[1]:""}
+function normAp(r){const casa=CASAS.includes(r.casa)?r.casa:"Betclic";const cap=casa==="Cap";const n=v=>{const x=typeof v==="number"?v:num(v);return x==null||isNaN(x)||x<=0?null:x};
+  return{casa,nome:String(r.nome||"").trim(),odd:n(r.odd),stake:n(r.stake),date:isoData(r.data||r.date),res:["GR","RD","RE","Anulada","PD"].includes(r.res)?r.res:"PD",bonus:!!r.bonus,tipo:cap?"LIV":"MIN",live:r.live==="Pré"?"Pré":"Live",grupo:cap?"Grátis":"VIP",_f:r._f,_via:r._via}}
+function faltas(a){const f=[];if(!a.nome)f.push("nome");if(a.odd==null)f.push("odd");if(a.stake==null)f.push("valor");return f}
+function fillForm(a){
+  $("#b-casa").value=a.casa;if(a.nome)$("#b-nome").value=a.nome;if(a.odd!=null)$("#b-odd").value=String(a.odd);if(a.stake!=null)$("#b-stake").value=String(a.stake);
+  if(a.date)$("#b-date").value=a.date;if(a.bonus)$("#b-bonus").value="1";
+  document.querySelectorAll("#b-res button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.r===a.res));$("#cash").style.display="none";
+  if(a.tipo==="LIV"){$("#b-tipo").value="LIV";$("#liv").style.display="grid";$("#b-live").value=a.live;$("#b-grupo").value=vipAtivo($("#b-date").value)&&a.casa!=="Cap"?"VIP":"Grátis"}}
+async function lerFotos(files){
+  files=Array.from(files);const inp=$("#foto");if(inp)inp.disabled=true;
+  const all=[],fails=[];const t0=Date.now();let cur="";
+  const tick=setInterval(()=>stat(cur+" · "+Math.round((Date.now()-t0)/1000)+"s"),400);
+  try{
+    for(let i=0;i<files.length;i++){
+      const pre=files.length>1?"Foto "+(i+1)+"/"+files.length+": ":"";
+      cur=pre+"a preparar a imagem…";stat(cur);
+      let image;try{image=await reduz(files[i])}catch(e){fails.push((files.length>1?"Foto "+(i+1)+": ":"")+"não abriu");continue}
+      let ok=false;const log=[];
+      for(const m of MODS){
+        cur=pre+"a ler com "+MODN[m]+"…"+(log.length?" (antes falhou: "+log.join(", ")+")":"");stat(cur);
+        try{
+          const {data:r,error}=await sb.functions.invoke("ler-talao",{body:{image,mime:"image/jpeg",prov:m}});
+          if(error)throw error;
+          if(r&&r.apostas&&r.apostas.length){r.apostas.forEach(a=>all.push(normAp({...a,_f:i+1,_via:m})));ok=true;break}
+          const msg=String((r&&r.error)||"vazio");if(/indispon/.test(msg))continue;
+          log.push(MODN[m]+" "+((msg.match(/:(\w+)\)/)||[])[1]||"vazio"))
+        }catch(e){log.push(MODN[m]+" erro")}
+      }
+      if(!ok)fails.push((files.length>1?"Foto "+(i+1)+": ":"")+"não consegui ler ("+log.join(", ")+")")
+    }
+  }finally{clearInterval(tick);if(inp){inp.disabled=false;inp.value=""}}
+  const seg=Math.round((Date.now()-t0)/1000);
+  if(!all.length){stat("Não li nada. "+fails.join(" · ")+" Tenta outra vez ou preenche à mão.","err");return}
+  if(files.length===1&&all.length===1){const a=all[0],f=faltas(a);fillForm(a);
+    stat("Lido com "+MODN[a._via]+" em "+seg+"s."+(f.length?" Não consegui ler: "+f.join(", ")+" (talvez seja um boletim por fazer, sem odd/valor). Preenche à mão.":" Confirma e guarda."),f.length?"warn":"ok");return}
+  lidas=all;revisao(all,fails,seg)}
+function revisao(arr,fails,seg){
+  const dup=a=>bets.some(b=>b.date===a.date&&b.casa===a.casa&&Number(b.stake)===a.stake&&Number(b.odd)===a.odd);
+  open(`<h3>${arr.length} apostas lidas</h3><div class="st ${fails.length?"warn":"ok"}">${arr.length} aposta(s) em ${seg}s.${fails.length?" Falhou: "+esc(fails.join(" · ")):""} Revê, desmarca o que não queres e guarda.</div>
+  <div id="rv-list">${arr.map((a,i)=>{const f=faltas(a),d=dup(a),on=!f.length&&!d;return`<div class="rv" data-i="${i}">
+  <label class="rvh"><input type="checkbox" class="rv-on"${on?" checked":""}> <b>${a.casa}</b>${a._f?" · foto "+a._f:""}${f.length?` <span class="miss">falta ${f.join(", ")}</span>`:""}${d?` <span class="miss">parece repetida</span>`:""}</label>
+  <div class="f"><input class="rv-nome" value="${esc(a.nome)}" placeholder="Jogo / aposta"></div>
+  <div class="two"><div class="f"><label>Odd</label><input class="rv-odd" inputmode="decimal" value="${esc(a.odd??"")}"></div><div class="f"><label>Valor (€)</label><input class="rv-stake" inputmode="decimal" value="${esc(a.stake??"")}"></div></div>
+  <div class="two"><div class="f"><label>Data</label><input class="rv-date" type="date" value="${esc(a.date||today())}"></div><div class="f"><label>Resultado</label><select class="rv-res">${opt(["PD","GR","RD","RE","Anulada"],a.res)}</select></div></div>
+  <div class="two"><div class="f"><label>Casa</label><select class="rv-casa">${opt(CASAS,a.casa)}</select></div><div class="f"><label>Secção</label><select class="rv-tipo">${opt(Object.keys(SEC),a.tipo,k=>SEC[k])}</select></div></div>
+  <div class="two"><div class="f"><label>Live / Pré</label><select class="rv-live">${opt(["Live","Pré"],a.live)}</select></div><div class="f"><label>Grupo</label><select class="rv-grupo">${opt(["VIP","Grátis"],a.grupo)}</select></div></div>
+  <input type="hidden" class="rv-bonus" value="${a.bonus?1:0}"></div>`}).join("")}</div>
+  <div class="actions"><button class="btn" data-act="close">Cancelar</button><button class="btn main" data-act="saveall">Guardar selecionadas</button></div>`)}
+async function saveAll(){
+  const rows=[...document.querySelectorAll("#rv-list .rv")];let n=0,bad=0;const base=Date.now();
+  for(const [i,r] of rows.entries()){
+    if(!r.querySelector(".rv-on").checked)continue;
+    const q=c=>r.querySelector(c).value;
+    const o={tipo:q(".rv-tipo"),casa:q(".rv-casa"),nome:q(".rv-nome").trim(),odd:num(q(".rv-odd")),stake:num(q(".rv-stake")),date:q(".rv-date")||today(),bonus:q(".rv-bonus")==="1",res:q(".rv-res")};
+    if(!o.nome||o.odd==null||o.stake==null){bad++;r.classList.add("bad");continue}
+    if(o.tipo==="LIV"){o.live=q(".rv-live");o.grupo=q(".rv-grupo");if(o.grupo==="VIP"&&!vipAtivo(o.date))o.grupo="Grátis"}
+    try{await db.doc("bets/b"+base.toString(36)+i).set(o);n++}catch(e){bad++}
+  }
+  if(bad){toast(n+" guardadas, "+bad+" com falta de dados");return}
+  close();toast(n+" apostas guardadas")}
 function betSheet(b){
   const novo=!b.id;b={tipo:filtro!=="TODAS"?filtro:"MIN",casa:"Betclic",res:"PD",bonus:false,date:today(),live:"Live",grupo:vipAtivo(today())?"VIP":"Grátis",...b};
   open(`<h3>${novo?"Nova aposta":"Editar aposta"}</h3>
-  ${novo?`<div class="f"><label for="foto">Ler talão por foto</label><input id="foto" type="file" accept="image/*"></div>`:""}
+  ${novo?`<div class="f"><label for="foto">Ler talão por foto</label><input id="foto" type="file" accept="image/*" multiple><div id="foto-st" class="st"></div></div>`:""}
   <div class="two"><div class="f"><label for="b-tipo">Secção</label><select id="b-tipo">${opt(Object.keys(SEC),b.tipo,k=>SEC[k])}</select></div><div class="f"><label for="b-casa">Casa</label><select id="b-casa">${opt(CASAS,b.casa)}</select></div></div>
   <div class="f"><label for="b-nome">Jogo / aposta</label><input id="b-nome" value="${esc(b.nome)}" autocomplete="off"></div>
   <div class="two"><div class="f"><label for="b-odd">Odd</label><input id="b-odd" inputmode="decimal" value="${esc(b.odd??"")}"></div><div class="f"><label for="b-stake">Valor apostado (€)</label><input id="b-stake" inputmode="decimal" value="${esc(b.stake??"")}"></div></div>
@@ -273,6 +330,7 @@ document.addEventListener("click",async e=>{
   else if(a==="newmov")movSheet({});
   else if(a==="close")close();
   else if(a==="savebet")saveBet(id);
+  else if(a==="saveall")saveAll();
   else if(a==="savemov")saveMov(id);
   else if(a==="delbet"||a==="delmov"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar apagar";return}try{await db.doc((a==="delbet"?"bets/":"movs/")+id).delete();close();toast("Apagado")}catch(x){toast("Não apagou")}}
   else if(a==="filtro"){filtro=t.dataset.k;render()}
@@ -281,7 +339,7 @@ document.addEventListener("click",async e=>{
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files[0])lerFoto(e.target.files[0])});
+document.addEventListener("change",e=>{if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
