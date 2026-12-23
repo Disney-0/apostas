@@ -109,6 +109,27 @@ tfoot td{font-weight:800;background:var(--well)}
 .tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
 /* ---- visual C ---- */
+@media (min-width:900px){
+.wrap{max-width:1180px;padding:0 28px 60px}
+header{position:relative;padding:22px 0 26px;min-height:46px}
+.dock{top:14px;bottom:auto;max-width:560px}
+.toast{bottom:30px}
+#fab{flex:0 0 auto;width:auto;border-radius:99px;padding:0 18px;font-size:0}
+#fab::after{content:"+ Nova aposta";font-size:14px;font-weight:700}
+body[data-tab="dinheiro"] #fab::after{content:"+ Movimento"}
+.rgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+.rgrid>section{grid-column:span 12;margin:0}
+.rgrid>section:nth-child(1){grid-column:span 8}
+.rgrid>section:nth-child(2){grid-column:span 4}
+.rgrid>section:nth-child(2).tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rgrid>section:nth-child(3){grid-column:span 5}
+.rgrid>section:nth-child(4){grid-column:span 7}
+.rgrid>section:nth-child(6),.rgrid>section:nth-child(7){grid-column:span 6}
+.big{font-size:72px}
+.hero{min-height:200px}
+.mgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+}
+
 html{background:#0C0A1F}
 body{background:radial-gradient(900px 500px at 12% -10%,#3B2A8F 0,transparent 60%),radial-gradient(700px 500px at 100% 10%,#0E5C7A 0,transparent 55%),#0C0A1F;background-attachment:fixed;background-repeat:no-repeat;min-height:100vh}
 select option{color:#111}
@@ -184,7 +205,7 @@ const sortD=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.id.localeCompare(a.
 function vResumo(){
   const A=agg(bets,movs),mk=ym(today()),M=agg(bets.filter(b=>ym(b.date)===mk),movs.filter(m=>ym(m.date)===mk));
   const tot=A.gr+A.rd,gw=tot?A.gr/tot*100:0;
-  let h=`<section class="card hero"><div><h2>Lucro total</h2><div class="big ${cls(A.luc)}">${eurS(A.luc)}</div><div class="mut">${pct(A.lpct)} do depositado · ${A.pd} por decidir</div></div>
+  let h=`<div class="rgrid"><section class="card hero"><div><h2>Lucro total</h2><div class="big ${cls(A.luc)}">${eurS(A.luc)}</div><div class="mut">${pct(A.lpct)} do depositado · ${A.pd} por decidir</div></div>
   <div class="share" aria-label="Ganhas e perdidas">${tot?`<i style="width:${gw}%;background:var(--gfill)"></i><i style="width:${100-gw}%;background:var(--rfill)"></i>`:""}</div>
   <div class="mut">${A.gr} ganhas · ${A.rd} perdidas · taxa de acerto ${pct(A.taxa)}</div></section>
   <section class="tiles"><div class="tile"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>
@@ -201,6 +222,7 @@ function vResumo(){
   h+=`<section><h2>Mês a mês</h2><div class="scroll"><table><thead><tr><th>Mês</th><th>Lucro</th><th>GR</th><th>RD</th><th>Depositado</th><th>Levantado</th></tr></thead><tbody>`;
   for(const k of months()){const a=agg(bets.filter(b=>ym(b.date)===k),movs.filter(m=>ym(m.date)===k));h+=`<tr><td>${mname(k)}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${a.gr}</td><td>${a.rd}</td><td>${eur(a.dep)}</td><td>${eur(a.lev)}</td></tr>`}
   h+=`</tbody></table></div></section>`;
+  h+=`</div>`;
   return h}
 const VD=d=>Date.parse(d+"T00:00:00Z")/864e5;
 function vipPer(){return(settings.vipPeriodos||[]).filter(p=>p.inicio&&p.fim)}
@@ -243,7 +265,7 @@ function render(){
   if(!ready.b||!ready.m){v.innerHTML=`<div class="empty card">A carregar as apostas…</div>`;return}
   $("#status").textContent=bets.length+" apostas";
   const keep=document.activeElement&&document.activeElement.id==="q";
-  v.innerHTML=tab==="resumo"?vResumo():tab==="apostas"?vApostas():tab==="mods"?vMods():tab==="vip"?vVip():vDinheiro();
+  document.body.dataset.tab=tab;v.innerHTML=tab==="resumo"?vResumo():tab==="apostas"?vApostas():tab==="mods"?vMods():tab==="vip"?vVip():vDinheiro();
   if(keep){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   $("#fab").style.display="flex";
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===tab))}
