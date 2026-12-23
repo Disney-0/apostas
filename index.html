@@ -109,26 +109,6 @@ tfoot td{font-weight:800;background:var(--well)}
 .tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
 /* ---- visual C ---- */
-@media (min-width:900px){
-.wrap{max-width:1180px;padding:0 28px 60px}
-header{position:relative;padding:22px 0 26px;min-height:46px}
-.dock{top:14px;bottom:auto;max-width:560px}
-.toast{bottom:30px}
-#fab{flex:0 0 auto;width:auto;border-radius:99px;padding:0 18px;font-size:0}
-#fab::after{content:"+ Nova aposta";font-size:14px;font-weight:700}
-body[data-tab="dinheiro"] #fab::after{content:"+ Movimento"}
-.rgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
-.rgrid>section{grid-column:span 12;margin:0}
-.rgrid>section:nth-child(1){grid-column:span 8}
-.rgrid>section:nth-child(2){grid-column:span 4}
-.rgrid>section:nth-child(2).tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.rgrid>section:nth-child(3){grid-column:span 5}
-.rgrid>section:nth-child(4){grid-column:span 7}
-.rgrid>section:nth-child(6),.rgrid>section:nth-child(7){grid-column:span 6}
-.big{font-size:72px}
-.hero{min-height:200px}
-.mgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-}
 
 html{background:#0C0A1F}
 body{background:radial-gradient(900px 500px at 12% -10%,#3B2A8F 0,transparent 60%),radial-gradient(700px 500px at 100% 10%,#0E5C7A 0,transparent 55%),#0C0A1F;background-attachment:fixed;background-repeat:no-repeat;min-height:100vh}
@@ -159,6 +139,26 @@ tfoot td{background:rgba(255,255,255,.08)}
 .mcard .ml{font-family:var(--disp);font-weight:700;font-size:34px;letter-spacing:-.02em}
 .mcard .mb{display:flex;height:8px;gap:3px}.mcard .mb i{border-radius:4px;display:block}
 .mcard .mf{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+@media (min-width:900px){
+.wrap{max-width:1180px;padding:0 28px 60px}
+header{position:relative;padding:22px 0 26px;min-height:46px}
+.dock{top:14px;bottom:auto;max-width:560px}
+.toast{bottom:30px}
+#fab{flex:0 0 auto;width:auto;border-radius:99px;padding:0 18px;font-size:0}
+#fab::after{content:"+ Nova aposta";font-size:14px;font-weight:700}
+body[data-tab="dinheiro"] #fab::after{content:"+ Movimento"}
+.rgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+.rgrid>section{grid-column:span 12;margin:0}
+.rgrid>section:nth-child(1){grid-column:span 8}
+.rgrid>section:nth-child(2){grid-column:span 4}
+.rgrid>section:nth-child(2).tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rgrid>section:nth-child(3){grid-column:span 5}
+.rgrid>section:nth-child(4){grid-column:span 7}
+.rgrid>section:nth-child(6),.rgrid>section:nth-child(7){grid-column:span 6}
+.big{font-size:72px}
+.hero{min-height:200px}
+.mgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+}
 </style>
 <div class="wrap">
 <header>
