@@ -172,6 +172,10 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(100px 
 .wrap{padding-bottom:130px}
 @media (max-width:480px){td:first-child,th:first-child{word-break:normal!important;overflow-wrap:normal;min-width:104px!important}table{min-width:430px}.scroll{overflow-x:auto}}
 @media (min-width:900px){body::after{display:none}body::before{content:"";position:fixed;left:0;right:0;top:0;height:84px;background:linear-gradient(#0C0A1F 55%,rgba(12,10,31,0));pointer-events:none;z-index:5}header{background:none!important}.wrap{padding-bottom:60px}}
+
+.fwrap{display:none}.fwrap.open{display:block}.fbtn{margin:10px 0 0}
+@media (min-width:900px){.fwrap{display:block}.fbtn{display:none}}
+@media (max-width:480px){.tab{font-size:11.5px;letter-spacing:-.01em}.dock{padding:6px;gap:2px}}
 </style>
 <div class="wrap">
 <header>
@@ -203,7 +207,7 @@ function agg(bs,ms){const a={dep:0,lev:0,apo:0,rec:0,luc:0,gr:0,rd:0,pd:0,emjogo
   a.saldo=a.dep-a.lev-a.apo+a.rec;a.tenho=a.saldo+a.emjogo;a.lpct=a.dep?a.luc/a.dep:0;a.alav=a.dep?(a.tenho+a.lev)/a.dep:0;a.taxa=a.gr+a.rd?a.gr/(a.gr+a.rd):0;return a}
 const MODAL=["Futebol","Basquetebol","Ténis","Esports","Outro"];
 function modOf(b){if(b.mod)return b.mod;const n=b.nome||"";if(/Ajuste de saldo/.test(n))return"Ajustes";if(b.tipo==="TEN")return"Ténis";if(b.tipo==="BAS"||/Atlanta Hawks|\bNBA\b/.test(n))return"Basquetebol";if(/\bCS2\b|Dota|League of Legends|Valorant/i.test(n))return"Esports";return"Futebol"}
-let lper="",fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fsort="data",fmov="TODAS";
+let fopen=false,lper="",fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fsort="data",fmov="TODAS";
 function vMods(){
   const ks=[...MODAL,"Ajustes"].filter(k=>bets.some(b=>modOf(b)===k));
   let h=`<h2 style="font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)">Por modalidade</h2><div class="mgrid">`;
@@ -261,11 +265,13 @@ async function saveVip(){const ini=$("#v-ini").value,pr=num($("#v-pr").value);if
 function vApostas(){
   const q=busca.trim().toLowerCase();
   const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(fmod==="TODAS"||modOf(b)===fmod)&&(fcasa==="TODAS"||b.casa===fcasa)&&(!fmes||ym(b.date)===fmes)&&(fres==="TODAS"||(fres==="OUT"?!["GR","RD","PD"].includes(b.res):b.res===fres))&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(fsort==="lucro"?(x,y)=>(prof(y)||0)-(prof(x)||0):fsort==="odd"?(x,y)=>(+y.odd||0)-(+x.odd||0):sortD);
-  let h=`<input class="search" id="q" placeholder="Procurar aposta ou casa" value="${esc(busca)}"><div class="chips">`+["TODAS",...MODAL].map(k=>`<button class="chip" data-act="fmod" data-k="${k}" aria-pressed="${fmod===k}">${k==="TODAS"?"Todas as modalidades":k}</button>`).join("")+`</div><div class="chips">`+["TODAS",...Object.keys(SEC)].map(k=>`<button class="chip" data-act="filtro" data-k="${k}" aria-pressed="${filtro===k}">${k==="TODAS"?"Todas":SEC[k]}</button>`).join("")+`</div>`;
+  let h=`<input class="search" id="q" placeholder="Procurar aposta ou casa" value="${esc(busca)}"><!--F1--><div class="chips">`+["TODAS",...MODAL].map(k=>`<button class="chip" data-act="fmod" data-k="${k}" aria-pressed="${fmod===k}">${k==="TODAS"?"Todas as modalidades":k}</button>`).join("")+`</div><div class="chips">`+["TODAS",...Object.keys(SEC)].map(k=>`<button class="chip" data-act="filtro" data-k="${k}" aria-pressed="${filtro===k}">${k==="TODAS"?"Todas":SEC[k]}</button>`).join("")+`</div>`;
   const RES=[["TODAS","Todos os resultados"],["GR","Ganhas"],["RD","Perdidas"],["PD","Por decidir"],["OUT","Outras"]];
   h+=`<div class="chips">`+RES.map(([k,n])=>`<button class="chip" data-act="fres" data-k="${k}" aria-pressed="${fres===k}">${n}</button>`).join("")+`</div><div class="chips">`+["TODAS",...CASAS].map(k=>`<button class="chip" data-act="fcasa" data-k="${k}" aria-pressed="${fcasa===k}">${k==="TODAS"?"Todas as casas":k}</button>`).join("")+`</div><div class="chips"><select id="fmes" class="chip" aria-label="Mês"><option value="">Todos os meses</option>${months().map(k=>`<option value="${k}"${fmes===k?" selected":""}>${mname(k)}</option>`).join("")}</select>`+[["data","Mais recentes"],["lucro","Maior lucro"],["odd","Maior odd"]].map(([k,n])=>`<button class="chip" data-act="fsort" data-k="${k}" aria-pressed="${fsort===k}">${n}</button>`).join("")+`</div>`;
   const act=filtro!=="TODAS"||fmod!=="TODAS"||fres!=="TODAS"||fcasa!=="TODAS"||fmes||q;
   const S=agg(l,[]);
+  const nf=[filtro!=="TODAS",fmod!=="TODAS",fres!=="TODAS",fcasa!=="TODAS",!!fmes].filter(Boolean).length;
+  h=h.replace("<!--F1-->",`<button class="chip fbtn" data-act="ftog">Filtros${nf?" ("+nf+")":""} ${fopen?"▴":"▾"}</button><div class="fwrap${fopen?" open":""}">`)+"</div>";
   h+=`<div class="card sumbar"><div><b>${l.length}</b> apostas · <span class="${cls(S.luc)}" style="font-weight:800">${eurS(S.luc)}</span></div><div class="mut">${S.gr} ganhas · ${S.rd} perdidas · acerto ${pct(S.taxa)} · apostado ${eur(S.apo)}</div>${act?`<button class="chip" data-act="clear">Limpar filtros</button>`:""}</div>`;
   if(!l.length)return h+`<div class="empty card">Sem apostas aqui. Toca em “+ Aposta”.</div>`;
   h+=`<div class="list">`;
@@ -415,6 +421,7 @@ document.addEventListener("click",async e=>{
   else if(a==="fmod"){fmod=t.dataset.k;render()}
   else if(a==="casas"){const A=agg(bets,movs);open(`<h3>Quanto tenho em cada casa</h3><div class="mgrid" style="grid-template-columns:1fr">`+CASAS.map(c=>{const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));return`<button class="mcard" data-act="go" data-casa="${c}"><div class="mh">${c}<span>ver apostas</span></div><div class="ml">${eur(a.tenho)}</div><div class="mf"><span>lucro <b class="${cls(a.luc)}">${eurS(a.luc)}</b></span><span>depositado ${eur(a.dep)} · levantado ${eur(a.lev)}</span></div></button>`}).join("")+`</div><div class="mut" style="margin-top:10px">Total: <b>${eur(A.tenho)}</b></div><div class="actions"><button class="btn" data-act="close">Fechar</button></div>`)}
   else if(a==="lper"){lper=t.dataset.k;render()}
+  else if(a==="ftog"){fopen=!fopen;render()}
   else if(a==="fres"){fres=t.dataset.k;render()}
   else if(a==="fcasa"||a==="fcasa2"){fcasa=t.dataset.k;render()}
   else if(a==="fsort"){fsort=t.dataset.k;render()}
