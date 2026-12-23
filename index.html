@@ -176,6 +176,59 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(100px 
 .fwrap{display:none}.fwrap.open{display:block}.fbtn{margin:10px 0 0}
 @media (min-width:900px){.fwrap{display:block}.fbtn{display:none}}
 @media (max-width:480px){.tab{font-size:11.5px;letter-spacing:-.01em}.dock{padding:6px;gap:2px}}
+
+/* ---- escala uniforme ---- */
+:root{--gap:20px;--pad:20px;--r1:22px;--r2:14px}
+main{gap:24px;padding-top:12px}
+.rgrid{display:grid;gap:var(--gap);align-items:stretch}.rgrid>section{margin:0;min-width:0}
+h2{font-size:12px;letter-spacing:.08em;margin:0 0 10px}
+.card{padding:var(--pad);border-radius:var(--r1)}
+.hero{gap:14px}
+.big{font-size:52px}
+.tiles{grid-template-columns:1fr 1fr!important;grid-auto-rows:1fr;gap:12px}
+.tile{padding:14px 16px;border-radius:var(--r2);display:flex;flex-direction:column;justify-content:center;gap:4px}
+.tile span{font-size:12px;font-weight:600}.tile b{font-size:22px}
+.cards2{gap:12px}.gr,.rd{border-radius:var(--r2);padding:14px 10px}.gr b,.rd b{font-size:32px}
+.scroll{border-radius:var(--r2)}
+table{font-size:14px}th,td{padding:12px 14px}th{font-size:12px}
+.chip{min-height:40px;padding:0 14px;display:inline-flex;align-items:center;font-size:14px;white-space:nowrap}
+.chips{gap:8px;padding-bottom:6px;margin-bottom:6px}
+.search{min-height:46px;border-radius:14px;padding:0 14px;margin-bottom:6px}
+.row{padding:14px 16px;border-radius:var(--r2);gap:4px 14px}.row .n{font-size:15px}.row .m{font-size:13px}
+.list{gap:10px}
+.sumbar{border-radius:var(--r2);margin:12px 0}
+.mcard{border-radius:var(--r1);padding:var(--pad)}
+.btn{min-height:46px;border-radius:14px}
+.sheet{padding:22px 20px 26px}.sheet h3{font-size:20px;margin-bottom:16px}
+.f{margin-bottom:14px}.f label{font-size:13px}
+.f input,.f select{border-radius:12px}
+.verdict{font-size:20px}
+.toast{bottom:104px}
+@media (max-width:480px){
+.wrap{padding-left:16px;padding-right:16px}
+:root{--gap:16px;--pad:16px}
+main{gap:20px}
+.big{font-size:46px}
+table{font-size:13px}th,td{padding:11px 10px!important}th{font-size:11.5px!important}
+.tile b{font-size:20px}.gr b,.rd b{font-size:28px}
+.card{padding:var(--pad)!important}
+.mcard .ml{font-size:30px}
+}
+@media (min-width:900px){
+:root{--gap:24px;--pad:24px}
+.big{font-size:72px}
+main{gap:28px}
+.rgrid{grid-template-columns:repeat(12,minmax(0,1fr))}
+.rgrid>section:nth-child(1){grid-column:span 8}
+.rgrid>section:nth-child(2){grid-column:span 4}
+.rgrid>section:nth-child(3){grid-column:span 5;order:3}
+.rgrid>section:nth-child(5){grid-column:span 7;order:4}
+.rgrid>section:nth-child(4){grid-column:span 12;order:5}
+.rgrid>section:nth-child(6){grid-column:span 12;order:6}
+.hero{justify-content:space-between}
+th,td{padding:13px 16px}
+.chip{font-size:14px}
+}
 </style>
 <div class="wrap">
 <header>
