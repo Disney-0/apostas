@@ -164,6 +164,14 @@ body[data-tab="dinheiro"] #fab::after{content:"+ Movimento"}
 .hero{min-height:200px}
 .mgrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 }
+
+/* ---- fixes telemovel ---- */
+header{background:linear-gradient(#0C0A1F 72%,rgba(12,10,31,0))!important;padding-bottom:14px}
+.dock{background:rgba(26,21,64,.98)!important}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(100px + env(safe-area-inset-bottom));background:linear-gradient(rgba(12,10,31,0),#0C0A1F 62%);pointer-events:none;z-index:5}
+.wrap{padding-bottom:130px}
+@media (max-width:480px){td:first-child,th:first-child{word-break:normal!important;overflow-wrap:normal;min-width:104px!important}table{min-width:430px}.scroll{overflow-x:auto}}
+@media (min-width:900px){body::after{display:none}body::before{content:"";position:fixed;left:0;right:0;top:0;height:84px;background:linear-gradient(#0C0A1F 55%,rgba(12,10,31,0));pointer-events:none;z-index:5}header{background:none!important}.wrap{padding-bottom:60px}}
 </style>
 <div class="wrap">
 <header>
