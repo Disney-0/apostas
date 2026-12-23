@@ -183,7 +183,7 @@ let bets=[],movs=[],settings={vipPreco:20,vipMeses:{},vipPeriodos:[{inicio:"2026
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const F=new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}),FS=new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",signDisplay:"exceptZero"});
-const eur=v=>F.format(v||0),eurS=v=>FS.format(Math.abs(v||0)<0.005?0:v),pct=v=>Math.round((v||0)*100)+"%";
+const eur=v=>F.format(Math.abs(v||0)<0.005?0:v),eurS=v=>FS.format(Math.abs(v||0)<0.005?0:v),pct=v=>Math.round((v||0)*100)+"%";
 const dfmt=d=>d?d.split("-").reverse().join("."):"";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const mname=k=>{const[y,m]=k.split("-");const s=new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(+y,+m-1,1)));return s.charAt(0).toUpperCase()+s.slice(1)};
