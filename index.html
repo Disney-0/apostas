@@ -109,6 +109,12 @@ tfoot td{font-weight:800;background:var(--well)}
 .tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
 /* ---- visual C ---- */
+.lnk{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px}.lnk:hover{color:#7DE3F4}
+.lnkt{cursor:pointer;transition:transform .15s,border-color .15s}.lnkt:hover{transform:translateY(-2px);border-color:rgba(125,227,244,.6)}
+tbody tr[data-act]{cursor:pointer}tbody tr[data-act]:hover td{background:rgba(125,227,244,.10)}
+.sumbar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px 16px;margin:10px 0}.sumbar b{font-size:18px}
+select.chip{appearance:auto;color:#F1EFFF;min-height:40px}
+
 
 html{background:#0C0A1F}
 body{background:radial-gradient(900px 500px at 12% -10%,#3B2A8F 0,transparent 60%),radial-gradient(700px 500px at 100% 10%,#0E5C7A 0,transparent 55%),#0C0A1F;background-attachment:fixed;background-repeat:no-repeat;min-height:100vh}
@@ -190,7 +196,7 @@ function agg(bs,ms){const a={dep:0,lev:0,apo:0,rec:0,luc:0,gr:0,rd:0,pd:0,emjogo
   a.saldo=a.dep-a.lev-a.apo+a.rec;a.tenho=a.saldo+a.emjogo;a.lpct=a.dep?a.luc/a.dep:0;a.alav=a.dep?(a.tenho+a.lev)/a.dep:0;a.taxa=a.gr+a.rd?a.gr/(a.gr+a.rd):0;return a}
 const MODAL=["Futebol","Basquetebol","Ténis","Esports","Outro"];
 function modOf(b){if(b.mod)return b.mod;const n=b.nome||"";if(/Ajuste de saldo/.test(n))return"Ajustes";if(b.tipo==="TEN")return"Ténis";if(b.tipo==="BAS"||/Atlanta Hawks|\bNBA\b/.test(n))return"Basquetebol";if(/\bCS2\b|Dota|League of Legends|Valorant/i.test(n))return"Esports";return"Futebol"}
-let fmod="TODAS";
+let fmod="TODAS",fres="TODAS",fcasa="TODAS",fmes="",fsort="data",fmov="TODAS";
 function vMods(){
   const ks=[...MODAL,"Ajustes"].filter(k=>bets.some(b=>modOf(b)===k));
   let h=`<h2 style="font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)">Por modalidade</h2><div class="mgrid">`;
@@ -205,22 +211,22 @@ const sortD=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.id.localeCompare(a.
 function vResumo(){
   const A=agg(bets,movs),mk=ym(today()),M=agg(bets.filter(b=>ym(b.date)===mk),movs.filter(m=>ym(m.date)===mk));
   const tot=A.gr+A.rd,gw=tot?A.gr/tot*100:0;
-  let h=`<div class="rgrid"><section class="card hero"><div><h2>Lucro total</h2><div class="big ${cls(A.luc)}">${eurS(A.luc)}</div><div class="mut">${pct(A.lpct)} do depositado · ${A.pd} por decidir</div></div>
+  let h=`<div class="rgrid"><section class="card hero"><div><h2>Lucro total</h2><div class="big ${cls(A.luc)}">${eurS(A.luc)}</div><div class="mut">${pct(A.lpct)} do depositado · <span class="lnk" data-act="go" data-res="PD" role="button" tabindex="0">${A.pd} por decidir</span></div></div>
   <div class="share" aria-label="Ganhas e perdidas">${tot?`<i style="width:${gw}%;background:var(--gfill)"></i><i style="width:${100-gw}%;background:var(--rfill)"></i>`:""}</div>
-  <div class="mut">${A.gr} ganhas · ${A.rd} perdidas · taxa de acerto ${pct(A.taxa)}</div></section>
-  <section class="tiles"><div class="tile"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>
-  <section><h2>${mname(mk)}</h2><div class="card hero"><div class="big ${cls(M.luc)}">${eurS(M.luc)}</div><div class="cards2"><div class="gr"><b>${M.gr}</b>Ganhas (GR)</div><div class="rd"><b>${M.rd}</b>Perdidas (RD)</div></div></div></section>`;
+  <div class="mut"><span class="lnk" data-act="go" data-res="GR" role="button" tabindex="0">${A.gr} ganhas</span> · <span class="lnk" data-act="go" data-res="RD" role="button" tabindex="0">${A.rd} perdidas</span> · taxa de acerto ${pct(A.taxa)}</div></section>
+  <section class="tiles"><div class="tile lnkt" data-act="gomov" data-mov="Depósito" role="button" tabindex="0"><span>Depositado</span><b>${eur(A.dep)}</b></div><div class="tile lnkt" data-act="gomov" data-mov="Levantamento" role="button" tabindex="0"><span>Levantado</span><b>${eur(A.lev)}</b></div><div class="tile"><span>Quanto tenho</span><b>${eur(A.tenho)}</b></div><div class="tile"><span>Alavancagem</span><b>${A.alav.toFixed(2).replace(".",",")}x</b></div></section>
+  <section><h2>${mname(mk)}</h2><div class="card hero"><div class="big ${cls(M.luc)}">${eurS(M.luc)}</div><div class="cards2"><div class="gr lnkt" data-act="go" data-res="GR" data-mes="${mk}" role="button" tabindex="0"><b>${M.gr}</b>Ganhas (GR)</div><div class="rd lnkt" data-act="go" data-res="RD" data-mes="${mk}" role="button" tabindex="0"><b>${M.rd}</b>Perdidas (RD)</div></div></div></section>`;
   h+=`<section><h2>Por modalidade</h2><div class="scroll"><table><thead><tr><th>Modalidade</th><th>Lucro</th><th>Apostas</th><th>GR</th><th>RD</th></tr></thead><tbody>`;
-  for(const k of [...MODAL,"Ajustes"]){const bs=bets.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
+  for(const k of [...MODAL,"Ajustes"]){const bs=bets.filter(b=>modOf(b)===k);if(!bs.length)continue;const a=agg(bs,[]);h+=`<tr data-act="go" data-mod="${k}"><td>${k}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${bs.length}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
   h+=`</tbody></table></div></section>`;
   h+=`<section><h2>Por secção</h2><div class="scroll"><table><thead><tr><th>Secção</th><th>Lucro</th><th>Depositado</th><th>Tenho</th><th>GR</th><th>RD</th></tr></thead><tbody>`;
-  for(const k in SEC){const a=agg(bets.filter(b=>b.tipo===k),movs.filter(m=>m.tipo===k));h+=`<tr><td>${SEC[k]}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${eur(a.dep)}</td><td>${eur(a.tenho)}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
+  for(const k in SEC){const a=agg(bets.filter(b=>b.tipo===k),movs.filter(m=>m.tipo===k));h+=`<tr data-act="go" data-tipo="${k}"><td>${SEC[k]}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${eur(a.dep)}</td><td>${eur(a.tenho)}</td><td>${a.gr}</td><td>${a.rd}</td></tr>`}
   h+=`</tbody><tfoot><tr><td>Total</td><td class="${cls(A.luc)}">${eurS(A.luc)}</td><td>${eur(A.dep)}</td><td>${eur(A.tenho)}</td><td>${A.gr}</td><td>${A.rd}</td></tr></tfoot></table></div></section>`;
   h+=`<section><h2>Por casa</h2><div class="scroll"><table><thead><tr><th>Casa</th><th>Lucro</th><th>Depositado</th><th>Levantado</th><th>Apostado</th><th>Tenho</th></tr></thead><tbody>`;
-  for(const c of CASAS){const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));h+=`<tr><td>${c}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${eur(a.dep)}</td><td>${eur(a.lev)}</td><td>${eur(a.apo)}</td><td>${eur(a.tenho)}</td></tr>`}
+  for(const c of CASAS){const a=agg(bets.filter(b=>b.casa===c),movs.filter(m=>m.casa===c));h+=`<tr data-act="go" data-casa="${c}"><td>${c}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${eur(a.dep)}</td><td>${eur(a.lev)}</td><td>${eur(a.apo)}</td><td>${eur(a.tenho)}</td></tr>`}
   h+=`</tbody></table></div></section>`;
   h+=`<section><h2>Mês a mês</h2><div class="scroll"><table><thead><tr><th>Mês</th><th>Lucro</th><th>GR</th><th>RD</th><th>Depositado</th><th>Levantado</th></tr></thead><tbody>`;
-  for(const k of months()){const a=agg(bets.filter(b=>ym(b.date)===k),movs.filter(m=>ym(m.date)===k));h+=`<tr><td>${mname(k)}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${a.gr}</td><td>${a.rd}</td><td>${eur(a.dep)}</td><td>${eur(a.lev)}</td></tr>`}
+  for(const k of months()){const a=agg(bets.filter(b=>ym(b.date)===k),movs.filter(m=>ym(m.date)===k));h+=`<tr data-act="go" data-mes="${k}"><td>${mname(k)}</td><td class="${cls(a.luc)}">${eurS(a.luc)}</td><td>${a.gr}</td><td>${a.rd}</td><td>${eur(a.dep)}</td><td>${eur(a.lev)}</td></tr>`}
   h+=`</tbody></table></div></section>`;
   h+=`</div>`;
   return h}
@@ -243,8 +249,13 @@ function vipSheet(){open(`<h3>Compra do VIP</h3><div class="two"><div class="f">
 async function saveVip(){const ini=$("#v-ini").value,pr=num($("#v-pr").value);if(!ini||pr==null){toast("Mete a data e o preço");return}const d=new Date(ini+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+30);const fim=d.toISOString().slice(0,10);const ps=[...(settings.vipPeriodos||[]),{inicio:ini,fim,preco:pr}];try{await db.doc("settings/main").set({...settings,vipPeriodos:ps});close();toast("Guardado")}catch(e){toast("Não guardou")}}
 function vApostas(){
   const q=busca.trim().toLowerCase();
-  const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(fmod==="TODAS"||modOf(b)===fmod)&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(sortD);
+  const l=bets.filter(b=>(filtro==="TODAS"||b.tipo===filtro)&&(fmod==="TODAS"||modOf(b)===fmod)&&(fcasa==="TODAS"||b.casa===fcasa)&&(!fmes||ym(b.date)===fmes)&&(fres==="TODAS"||(fres==="OUT"?!["GR","RD","PD"].includes(b.res):b.res===fres))&&(!q||(b.nome||"").toLowerCase().includes(q)||(b.casa||"").toLowerCase().includes(q))).sort(fsort==="lucro"?(x,y)=>(prof(y)||0)-(prof(x)||0):fsort==="odd"?(x,y)=>(+y.odd||0)-(+x.odd||0):sortD);
   let h=`<input class="search" id="q" placeholder="Procurar aposta ou casa" value="${esc(busca)}"><div class="chips">`+["TODAS",...MODAL].map(k=>`<button class="chip" data-act="fmod" data-k="${k}" aria-pressed="${fmod===k}">${k==="TODAS"?"Todas as modalidades":k}</button>`).join("")+`</div><div class="chips">`+["TODAS",...Object.keys(SEC)].map(k=>`<button class="chip" data-act="filtro" data-k="${k}" aria-pressed="${filtro===k}">${k==="TODAS"?"Todas":SEC[k]}</button>`).join("")+`</div>`;
+  const RES=[["TODAS","Todos os resultados"],["GR","Ganhas"],["RD","Perdidas"],["PD","Por decidir"],["OUT","Outras"]];
+  h+=`<div class="chips">`+RES.map(([k,n])=>`<button class="chip" data-act="fres" data-k="${k}" aria-pressed="${fres===k}">${n}</button>`).join("")+`</div><div class="chips">`+["TODAS",...CASAS].map(k=>`<button class="chip" data-act="fcasa" data-k="${k}" aria-pressed="${fcasa===k}">${k==="TODAS"?"Todas as casas":k}</button>`).join("")+`</div><div class="chips"><select id="fmes" class="chip" aria-label="Mês"><option value="">Todos os meses</option>${months().map(k=>`<option value="${k}"${fmes===k?" selected":""}>${mname(k)}</option>`).join("")}</select>`+[["data","Mais recentes"],["lucro","Maior lucro"],["odd","Maior odd"]].map(([k,n])=>`<button class="chip" data-act="fsort" data-k="${k}" aria-pressed="${fsort===k}">${n}</button>`).join("")+`</div>`;
+  const act=filtro!=="TODAS"||fmod!=="TODAS"||fres!=="TODAS"||fcasa!=="TODAS"||fmes||q;
+  const S=agg(l,[]);
+  h+=`<div class="card sumbar"><div><b>${l.length}</b> apostas · <span class="${cls(S.luc)}" style="font-weight:800">${eurS(S.luc)}</span></div><div class="mut">${S.gr} ganhas · ${S.rd} perdidas · acerto ${pct(S.taxa)} · apostado ${eur(S.apo)}</div>${act?`<button class="chip" data-act="clear">Limpar filtros</button>`:""}</div>`;
   if(!l.length)return h+`<div class="empty card">Sem apostas aqui. Toca em “+ Aposta”.</div>`;
   h+=`<div class="list">`;
   for(const b of l){const p=prof(b),r=b.res;
@@ -252,8 +263,9 @@ function vApostas(){
     ${r==="PD"?`<div class="quick"><button data-act="res" data-id="${b.id}" data-r="GR" style="background:var(--gfill);color:var(--onfill)">GR</button><button data-act="res" data-id="${b.id}" data-r="RD" style="background:var(--rfill);color:var(--onfill)">RD</button><button data-act="res" data-id="${b.id}" data-r="RE" style="background:var(--well)">RE</button></div>`:""}</div>`}
   return h+`</div>`}
 function vDinheiro(){
-  const l=[...movs].sort(sortD);
-  let h=`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Depósitos e levantamentos</h2><button class="btn main" style="flex:none;padding:9px 14px" data-act="newmov">+ Movimento</button></div>`;
+  const l=movs.filter(m=>(fmov==="TODAS"||m.mov===fmov)&&(fcasa==="TODAS"||m.casa===fcasa)).sort(sortD);
+  const tv=l.reduce((a,m)=>a+(+m.valor||0),0);
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Depósitos e levantamentos</h2><button class="btn main" style="flex:none;padding:9px 14px" data-act="newmov">+ Movimento</button></div><div class="chips">`+[["TODAS","Todos"],["Depósito","Depósitos"],["Levantamento","Levantamentos"]].map(([k,n])=>`<button class="chip" data-act="fmov" data-k="${k}" aria-pressed="${fmov===k}">${n}</button>`).join("")+["TODAS",...CASAS].map(k=>`<button class="chip" data-act="fcasa2" data-k="${k}" aria-pressed="${fcasa===k}">${k==="TODAS"?"Todas as casas":k}</button>`).join("")+`</div><div class="card sumbar"><div><b>${l.length}</b> movimentos · ${eur(tv)}</div></div>`;
   if(!l.length)return h+`<div class="empty card">Ainda sem movimentos.</div>`;
   h+=`<div class="list">`;
   for(const m of l){const dep=m.mov==="Depósito";
@@ -390,7 +402,14 @@ document.addEventListener("click",async e=>{
   else if(a==="close")close();
   else if(a==="savebet")saveBet(id);
   else if(a==="fmod"){fmod=t.dataset.k;render()}
-  else if(a==="gomod"){fmod=t.dataset.k;filtro="TODAS";tab="apostas";render();window.scrollTo(0,0)}
+  else if(a==="fres"){fres=t.dataset.k;render()}
+  else if(a==="fcasa"||a==="fcasa2"){fcasa=t.dataset.k;render()}
+  else if(a==="fsort"){fsort=t.dataset.k;render()}
+  else if(a==="fmov"){fmov=t.dataset.k;render()}
+  else if(a==="clear"){filtro="TODAS";fmod="TODAS";fres="TODAS";fcasa="TODAS";fmes="";busca="";render()}
+  else if(a==="go"){const d=t.dataset;filtro=d.tipo||"TODAS";fmod=d.mod||"TODAS";fcasa=d.casa||"TODAS";fres=d.res||"TODAS";fmes=d.mes||"";busca="";tab="apostas";render();window.scrollTo(0,0)}
+  else if(a==="gomov"){fmov=t.dataset.mov;fcasa="TODAS";tab="dinheiro";render();window.scrollTo(0,0)}
+  else if(a==="gomod"){fmod=t.dataset.k;filtro="TODAS";fres="TODAS";fcasa="TODAS";fmes="";busca="";tab="apostas";render();window.scrollTo(0,0)}
   else if(a==="saveall")saveAll();
   else if(a==="savemov")saveMov(id);
   else if(a==="delbet"||a==="delmov"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar apagar";return}try{await db.doc((a==="delbet"?"bets/":"movs/")+id).delete();close();toast("Apagado")}catch(x){toast("Não apagou")}}
@@ -400,7 +419,7 @@ document.addEventListener("click",async e=>{
   else if(a==="vip"){const k=t.dataset.k,m={...settings.vipMeses};m[k]=!m[k];try{await db.doc("settings/main").set({...settings,vipMeses:m})}catch(x){toast("Não guardou")}}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".row")){e.preventDefault();e.target.click()}if(e.key==="Escape")close()});
 document.addEventListener("input",e=>{if(e.target.id==="q"){busca=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
+document.addEventListener("change",e=>{if(e.target.id==="fmes"){fmes=e.target.value;render();return}if(e.target.id==="b-date"&&$("#b-grupo")&&$("#b-grupo").value==="VIP"&&!vipAtivo(e.target.value)){$("#b-grupo").value="Grátis";toast("VIP não estava ativo nessa data")}if(e.target.id==="b-tipo"){const mm={BAS:"Basquetebol",TEN:"Ténis"}[e.target.value];if(mm&&$("#b-mod"))$("#b-mod").value=mm}if(e.target.id==="b-tipo")$("#liv").style.display=e.target.value==="LIV"?"grid":"none";if(e.target.id==="foto"&&e.target.files.length)lerFotos(e.target.files)});
 $("#fab").addEventListener("click",()=>tab==="dinheiro"?movSheet({}):betSheet({}));
 
 /* ---------- dados (Supabase) ---------- */
